@@ -25,7 +25,35 @@ export default function Results(){
    <div className="roadmap-list">{(learning.steps||[]).map((step,i)=><article className="roadmap-step" key={`${step.skill}-${i}`}><div className="roadmap-number">{step.order||i+1}</div><div className="roadmap-content"><div className="roadmap-heading"><h4>{step.skill}</h4><span className="pill">{step.priority}</span></div><p className="muted small">{step.status}</p><p>{step.why}</p><p><strong>What to do:</strong> {step.action}</p>{step.resource&&<a className="inline-link" href={step.resource.url} target="_blank" rel="noreferrer">Learn {step.skill} · {step.resource.provider} ↗</a>}</div></article>)}</div>
   </Panel>
   <Panel title="Skills to focus on"><div className="pill-row">{(learning.skill_gaps||gaps).length?(learning.skill_gaps||gaps).map(s=><span className="pill" key={s}>{s}</span>):<span className="muted">No priority gaps were identified from the available evidence.</span>}</div><p className="muted small">Strong MCQ topics: {(learning.strong_assessed_skills||[]).join(', ')||'Complete the technical assessment to identify demonstrated strengths.'}</p></Panel>
-  <Panel title="Career recommendations"><div className="recent-list">{(data.career_recommendations||[]).map((r,i)=><div className="recent-item" key={i}><strong>{r.role}</strong><span>{r.reason}</span></div>)}</div></Panel>
-  <Panel title="Assessment history"><div className="recent-list">{data.attempt_history?.length?data.attempt_history.map(a=><div className="recent-item" key={a.attempt}><strong>Attempt {a.attempt}</strong><span>{a.score===null?'Submitted for review':`${a.score}%`}</span></div>):<p className="muted">No submitted assessments yet.</p>}</div></Panel>
+ <Panel title="Career recommendations">
+  <div className="recent-list">
+    {(data.career_recommendations || []).map((r, i) => (
+      <div className="recent-item" key={i}>
+        <div>
+          <strong>{r.role}</strong>
+
+          {r.is_selected_target && (
+            <span className="pill">Selected target</span>
+          )}
+
+          <p className="muted small">{r.reason}</p>
+
+          {r.match_percentage !== null &&
+            r.match_percentage !== undefined && (
+              <p className="muted small">
+                Resume skill coverage: {r.match_percentage}%
+              </p>
+            )}
+
+          {r.matched_skills?.length > 0 && (
+            <p className="muted small">
+              Skills found: {r.matched_skills.join(', ')}
+            </p>
+          )}
+        </div>
+      </div>
+    ))}
+    </div>
+ </Panel>
  </>
 }

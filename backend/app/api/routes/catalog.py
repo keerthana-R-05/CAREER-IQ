@@ -1,31 +1,230 @@
+
 from fastapi import APIRouter
-from urllib.parse import quote_plus
-router = APIRouter(prefix="/api/catalog", tags=["Jobs and Learning"])
-ROLE_JOBS={
- 'python developer':[('Junior Python Developer',['Python','Flask','SQL']),('Python Backend Developer',['Python','REST API','SQL']),('Python Developer Intern',['Python','Data structures'])],
- 'java developer':[('Junior Java Developer',['Java','OOP','SQL']),('Java Backend Developer',['Java','Spring','REST API']),('Java Developer Intern',['Java','Data structures'])],
- 'frontend developer':[('Junior Frontend Developer',['HTML','CSS','JavaScript']),('React Developer',['React','JavaScript','CSS']),('Frontend Developer Intern',['HTML','CSS','React'])],
- 'data analyst':[('Junior Data Analyst',['SQL','Python','Pandas']),('Business Data Analyst',['Excel','SQL','Data visualisation']),('Data Analyst Intern',['Excel','SQL','Python'])],
- 'qa automation engineer':[('QA Automation Engineer',['Selenium','Testing','Java/Python']),('Junior QA Engineer',['Manual testing','API testing']),('Automation Tester Intern',['Selenium','Python'])]
+from urllib.parse import urlencode
+
+router = APIRouter(
+    prefix="/api/catalog",
+    tags=["Jobs and Learning"]
+)
+
+ROLE_JOBS = {
+    "data analyst": [
+        ("Junior Data Analyst", ["SQL", "Python", "Pandas"]),
+        ("Business Data Analyst", ["Excel", "SQL", "Data visualisation"]),
+        ("Data Analyst Intern", ["Excel", "SQL", "Python"])
+    ],
+
+    "associate data scientist": [
+        ("Associate Data Scientist", ["Python", "Pandas", "Statistics"]),
+        ("Data Science Intern", ["Python", "Machine Learning", "NumPy"]),
+        ("Junior Data Scientist", ["Python", "SQL", "Scikit-learn"])
+    ],
+
+    "junior machine learning intern": [
+        ("Machine Learning Intern", ["Python", "Machine Learning"]),
+        ("Junior ML Engineer", ["Python", "Scikit-learn", "NumPy"])
+    ],
+
+    "junior python developer": [
+        ("Junior Python Developer", ["Python", "Flask", "SQL"]),
+        ("Python Backend Developer", ["Python", "REST API", "SQL"]),
+        ("Python Developer Intern", ["Python", "Data structures"])
+    ],
+
+    "frontend developer": [
+        ("Junior Frontend Developer", ["HTML", "CSS", "JavaScript"]),
+        ("React Developer", ["React", "JavaScript", "CSS"]),
+        ("Frontend Developer Intern", ["HTML", "CSS", "React"])
+    ],
+
+    "qa automation engineer": [
+        ("QA Automation Engineer", ["Selenium", "Testing", "Java/Python"]),
+        ("Junior QA Engineer", ["Manual testing", "API testing"]),
+        ("Automation Tester Intern", ["Selenium", "Python"])
+    ]
 }
-@router.get('/jobs')
-def jobs(role:str='', skills:str=''):
- key=role.lower()
- rows=next((v for k,v in ROLE_JOBS.items() if k in key),[])
- terms=[x.strip() for x in skills.split(',') if x.strip()]
- items=[]
- for title,required in rows:
-  matching=[s for s in required if any(s.lower() in t.lower() or t.lower() in s.lower() for t in terms)]
-  query=quote_plus(title+' entry level')
-  items.append({'id':title.lower().replace(' ','-'),'title':title,'company':'External job search','location':'Based on the job platform filters','type':'Role-matched search','skills':required,'matching_skills':matching,'match_count':len(matching),'search_url':f'https://www.linkedin.com/jobs/search/?keywords={query}'})
- items.sort(key=lambda x:x['match_count'],reverse=True)
- return {'live':False,'notice':'These are role-matched job searches, not individually verified vacancies. Open the job platform to view current listings.','items':items}
-@router.get('/courses')
+
+
+def normalise_role(role):
+    value = (role or "").strip().lower()
+
+    aliases = {
+        "junior data analyst": "data analyst",
+        "data analyst intern": "data analyst",
+        "business data analyst": "data analyst",
+        "junior python developer": "junior python developer",
+        "python developer": "junior python developer",
+        "machine learning intern": "junior machine learning intern",
+        "junior ml engineer": "junior machine learning intern",
+        "junior data scientist": "associate data scientist",
+        "data science intern": "associate data scientist"
+    }
+
+    if value in aliases:
+        return aliases[value]
+
+    return value
+
+
+@router.get("/jobs")
+def jobs(
+    role: str = "",
+    roles: str = "",
+    skills: str = "",
+    experience_tier: str = "fresher",
+    location: str = ""
+):
+    selected_roles = []
+
+    if roles.strip():
+        selected_roles.extend(
+            item.strip() for item in roles.split(",") if item.strip()
+        )
+
+    if role.strip():
+        selected_roles.append(role.strip())
+
+    if not selected_roles:
+        selected_roles = ["Data Analyst"]
+
+    skills_list = [
+        item.strip()
+        for item in skills.split(",")
+        if item.strip()
+    ]
+
+    tier = experience_tier.lower().strip()
+
+    if tier not in {"fresher", "1-3"}:
+        tier = "fresher"
+
+    experience_terms = (
+        "fresher graduate entry level internship trainee"
+        if tier == "fresher"
+        else "1 to 3 years junior associate"
+    )
+
+    items = []
+    seen = set()
+
+    for selected_role in selected_roles:
+
+        key = normalise_role(selected_role)
+
+        rows = ROLE_JOBS.get(key, [])
+
+        for title, required in rows:
+
+            item_id = title.lower().replace(" ", "-")
+
+            if item_id in seen:
+                continue
+
+            seen.add(item_id)
+
+            matching = [
+                required_skill
+                for required_skill in required
+                if any(
+                    required_skill.lower() in candidate.lower()
+                    or candidate.lower() in required_skill.lower()
+                    for candidate in skills_list
+                )
+            ]
+
+            search_terms = [
+                title,
+                experience_terms,
+                *skills_list[:6]
+            ]
+
+            if location.strip():
+                search_terms.append(location.strip())
+
+            query = " ".join(search_terms)
+
+            params = {
+                "keywords": query
+            }
+
+            if location.strip():
+                params["location"] = location.strip()
+
+            search_url = (
+                "https://www.linkedin.com/jobs/search/?"
+                + urlencode(params)
+            )
+
+            items.append({
+                "id": item_id,
+                "title": title,
+                "company": "External job search",
+                "location": location or "Select your preferred location",
+                "type": (
+                    "Fresher / Entry-level search"
+                    if tier == "fresher"
+                    else "Early-career search"
+                ),
+                "experience_tier": tier,
+                "skills": required,
+                "matching_skills": matching,
+                "match_count": len(matching),
+                "search_url": search_url
+            })
+
+    items.sort(
+        key=lambda item: item["match_count"],
+        reverse=True
+    )
+
+    return {
+        "live": False,
+        "experience_tier": tier,
+        "location": location,
+        "notice": (
+            "These are LinkedIn searches generated using your role, "
+            "resume skills, experience level and location. "
+            "They are not individually verified vacancies."
+        ),
+        "items": items
+    }
+
+
+@router.get("/courses")
 def courses():
- return {'live':False,'notice':'Curated public learning links; not a live course catalogue.','items':[
- {'title':'Python Tutorial','provider':'Python.org','url':'https://docs.python.org/3/tutorial/'},
- {'title':'SQLBolt','provider':'SQLBolt','url':'https://sqlbolt.com/'},
- {'title':'React Learn','provider':'React','url':'https://react.dev/learn'},
- {'title':'MDN JavaScript Guide','provider':'MDN','url':'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide'},
- {'title':'Pandas Getting Started','provider':'Pandas','url':'https://pandas.pydata.org/docs/getting_started/index.html'},
- {'title':'Selenium Documentation','provider':'Selenium','url':'https://www.selenium.dev/documentation/'}]}
+    return {
+        "live": False,
+        "notice": "Curated public learning links; not a live course catalogue.",
+        "items": [
+            {
+                "title": "Python Tutorial",
+                "provider": "Python.org",
+                "url": "https://docs.python.org/3/tutorial/"
+            },
+            {
+                "title": "SQLBolt",
+                "provider": "SQLBolt",
+                "url": "https://sqlbolt.com/"
+            },
+            {
+                "title": "React Learn",
+                "provider": "React",
+                "url": "https://react.dev/learn"
+            },
+            {
+                "title": "MDN JavaScript Guide",
+                "provider": "MDN",
+                "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
+            },
+            {
+                "title": "Pandas Getting Started",
+                "provider": "Pandas",
+                "url": "https://pandas.pydata.org/docs/getting_started/index.html"
+            },
+            {
+                "title": "Selenium Documentation",
+                "provider": "Selenium",
+                "url": "https://www.selenium.dev/documentation/"
+            }
+        ]
+    }
