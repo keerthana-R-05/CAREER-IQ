@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 from urllib.parse import urlencode
 
+<<<<<<< HEAD
 
 def build_job_portals(role, location, experience_terms, skills_list):
     """Build six distinct external searches using the selected filters."""
@@ -57,6 +58,8 @@ def build_job_portals(role, location, experience_terms, skills_list):
     return portals
 
 
+=======
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
 router = APIRouter(
     prefix="/api/catalog",
     tags=["Jobs and Learning"]
@@ -86,12 +89,15 @@ ROLE_JOBS = {
         ("Python Developer Intern", ["Python", "Data structures"])
     ],
 
+<<<<<<< HEAD
     "junior java developer": [
         ("Junior Java Developer", ["Java", "OOP", "SQL"]),
         ("Java Backend Developer", ["Java", "Spring Boot", "REST API"]),
         ("Java Developer Intern", ["Java", "Collections", "SQL"])
     ],
 
+=======
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
     "frontend developer": [
         ("Junior Frontend Developer", ["HTML", "CSS", "JavaScript"]),
         ("React Developer", ["React", "JavaScript", "CSS"]),
@@ -111,12 +117,15 @@ def normalise_role(role):
 
     aliases = {
         "junior data analyst": "data analyst",
+<<<<<<< HEAD
         "java developer": "junior java developer",
         "java developer intern": "junior java developer",
         "java backend developer": "junior java developer",
         "associate data scientist": "associate data scientist",
         "junior machine learning intern": "junior machine learning intern",
         "junior ml engineer": "junior machine learning intern",
+=======
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
         "data analyst intern": "data analyst",
         "business data analyst": "data analyst",
         "junior python developer": "junior python developer",
@@ -244,15 +253,23 @@ def jobs(
         reverse=True
     )
 
+<<<<<<< HEAD
     portals = build_job_portals(selected_roles[0], location, experience_terms, skills_list)
 
+=======
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
     return {
         "live": False,
         "experience_tier": tier,
         "location": location,
+<<<<<<< HEAD
         "portals": portals,
         "notice": (
             "These are external job-platform searches generated using your role, "
+=======
+        "notice": (
+            "These are LinkedIn searches generated using your role, "
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
             "resume skills, experience level and location. "
             "They are not individually verified vacancies."
         ),

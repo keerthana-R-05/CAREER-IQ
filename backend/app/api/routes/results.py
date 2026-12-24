@@ -20,6 +20,7 @@ router = APIRouter(
 
 
 def get_experience_tier(attempt):
+<<<<<<< HEAD
     # The submitted assessment result retains the tier in _meta. Read it first,
     # because the submit endpoint stores the submitted answers separately.
     result = attempt.results or {}
@@ -34,6 +35,18 @@ def get_experience_tier(attempt):
     )
     if str(tier).strip().lower() in {"1-3", "1–3", "1-3 years", "1–3 years", "experienced"}:
         return "1-3"
+=======
+    answers = attempt.answers or {}
+
+    if isinstance(answers, dict):
+        metadata = answers.get("_meta", {})
+        tier = metadata.get("experience_tier", "fresher")
+
+        if tier in {"1-3", "1–3 years", "1-3 years", "experienced"}:
+            return "1-3"
+
+    # Fallback for older attempts without saved tier metadata
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
     return "fresher"
 
 

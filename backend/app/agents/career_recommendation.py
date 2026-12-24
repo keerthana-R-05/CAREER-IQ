@@ -28,12 +28,15 @@ ROLE_REQUIREMENTS = {
         ],
         "reason": "Your resume contains Python programming or backend development evidence."
     },
+<<<<<<< HEAD
     "Java Developer": {
         "skills": [
             "java", "oop", "collections", "spring", "sql", "rest api"
         ],
         "reason": "Your resume contains Java programming, object-oriented development or backend skills."
     },
+=======
+>>>>>>> d961f8deab6ba69203ee9b8ce7c034565ddb74e8
     "Frontend Developer": {
         "skills": [
             "javascript", "react", "html", "css"
